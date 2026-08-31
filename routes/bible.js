@@ -37,7 +37,7 @@ router.get('/bible/verses', async (req,res) =>{
 
 router.get('/bible/verseday', async (req,res) =>{
     try{
-        const total = 31105
+        const total = await Bible.countDocuments()
         const aleatoryposition = Math.floor(Math.random() * total)
         const result = await Bible.findOne({}).skip(aleatoryposition)
         res.status(200).json(result)

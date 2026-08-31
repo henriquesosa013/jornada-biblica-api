@@ -15,8 +15,6 @@ router.get('/report/number-user',authtoken,async(req,res)=>{
     }
 })
 
-
-
 router.get('/report/number-question-response', authtoken,async(req,res)=>{
     try{
         const total = await responses.countDocuments();

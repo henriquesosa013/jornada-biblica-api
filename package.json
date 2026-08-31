@@ -28,5 +28,5 @@
     "supertest": "^7.2.2",
     "swagger-autogen": "^2.23.7"
   },
-  "jest": { "setupFiles": ["./tests/jestsetup.js"] }
+  "jest": { "setupFiles": ["./tests/jest.setup.js"] }
 }
