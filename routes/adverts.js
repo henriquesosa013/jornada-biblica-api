@@ -1,9 +1,8 @@
 import { Router } from 'express'
 import { authtoken } from '../middleware/tokenauth.js'
-import multer from 'multer'
-import fs from 'fs'
 import adverts from '../models/adverts.js'
 import isAdmin from '../middleware/isadm.js'
+import uploadImagem from '../middleware/uploadimagem.js'
 const router = Router()
 
 router.post('/adverts', authtoken,isAdmin, async(req,res)=>{
@@ -15,27 +14,7 @@ router.post('/adverts', authtoken,isAdmin, async(req,res)=>{
     res.status(201).json({menssage: "Criado com sucesso"})
 });
 
-router.post('/upload-file', authtoken,isAdmin, async(req,res)=>{
-    const storage = multer.diskStorage({
-        destination: function(req,file,cb) {
-            cb(null, 'images')
-        },
-        filename: function (req,file,cb) {
-            cb(null, Date.now() + ".jpg");
-        }
-    })
-
-    const upload = multer({ storage }).single("file");
-    upload(req,res, function (err) {
-        if(err instanceof multer.MulterError){
-            return res.status(500).send(err)
-        } else if (err){
-            return res.status(500).send(err)
-        }
-         console.log(req.file.filename)
-         return res.status(200).send({menssage: "upload feito"})
-    })
-});
+router.post('/upload-file', authtoken, isAdmin, uploadImagem('images'));
 
 router.get('/adverts', authtoken, isAdmin, async (req,res)=>{
     try{

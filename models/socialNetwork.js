@@ -6,4 +6,12 @@ const SocialSchema = new mongoose.Schema({
     createdAt: {type: Date, default: Date.now}
 });
 
-export default mongoose.model('Social', SocialSchema);
+// O mesmo amigo só pode ser adicionado uma vez
+SocialSchema.index({ userid: 1, friendid: 1 }, { unique: true });
+
+const Social = mongoose.model('Social', SocialSchema);
+Social.on('index', (erro) => {
+    if (erro) console.log("Erro ao criar índice de amigos (há amigos repetidos no banco?)", erro.message)
+});
+
+export default Social;

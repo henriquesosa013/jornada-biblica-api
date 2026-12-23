@@ -7,9 +7,13 @@ const router = Router()
 
 router.get('/questions', authtoken, async (req,res)=>{
     try{
-        const total = 72
-        const aleatoryposition = Math.floor(Math.random() * total)
-        const result = await questions.find().skip(aleatoryposition).limit(3).select('-correctAnswer -__v')
+        // sorteia só entre as que a pessoa ainda não respondeu; lista vazia = respondeu todas
+        const respondidas = await responses.distinct('questionid', { userid: req.usuario })
+        const result = await questions.aggregate([
+            { $match: { _id: { $nin: respondidas } } },
+            { $sample: { size: 3 } },
+            { $project: { correctAnswer: 0, __v: 0 } }
+        ])
         res.status(200).json(result)
     }catch (erro){
         res.status(400).json(erro)
@@ -42,8 +46,12 @@ router.post('/questions/answer', authtoken, async (req,res) =>{
         if (iscorrect){
         await User.findByIdAndUpdate(userid, { $inc: { score: 1 } })
     }
-        res.status(200).json({ iscorrect })
+        res.status(200).json({ iscorrect, correctAnswer: question.correctAnswer })
     } catch (erro){
+        // 11000 = já existe: outra resposta igual chegou ao mesmo tempo
+        if (erro.code === 11000) {
+            return res.status(400).json({ erro: 'você já respondeu essa pergunta' })
+        }
         res.status(400).json({message: erro.message})
     }
 })

@@ -7,4 +7,12 @@ const responseSchema = new mongoose.Schema({
     answeredat: {type: Date, default: Date.now}
 });
 
-export default mongoose.model('Responses', responseSchema);
+// Uma resposta por pessoa em cada pergunta: impede ponto duplicado em envios simultâneos
+responseSchema.index({ userid: 1, questionid: 1 }, { unique: true });
+
+const Responses = mongoose.model('Responses', responseSchema);
+Responses.on('index', (erro) => {
+    if (erro) console.log("Erro ao criar índice de respostas (há respostas repetidas no banco?)", erro.message)
+});
+
+export default Responses;

@@ -60,9 +60,12 @@ npm install
 ### 3. Configurar as Variáveis de Ambiente
 Crie um arquivo `.env` na raiz do projeto contendo:
 ```env
-MONGODB_URI="mongodb+srv://usuario:senha@cluster.mongodb.net/sua_database"
+MONGO_URL="mongodb+srv://usuario:senha@cluster.mongodb.net/sua_database"
 JWT_SECRET="sua_chave_secreta_jwt"
+JWT_EXPIRES_IN="7d"
 PORT="SUA_PORTA"
+# Endereços do site que podem usar a API, separados por vírgula
+CORS_ORIGINS="http://localhost:5173"
 ```
 ### 4. Iniciar o Servidor
 ```bash

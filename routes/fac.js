@@ -27,6 +27,12 @@ router.put('/fac', authtoken, async (req, res) => {
             })
         }
 
+        if (idquestion.userid.toString() !== userid) {
+            return res.status(403).send({
+                message: "você não tem permissão pra editar essa dúvida"
+            })
+        }
+
         idquestion.title = req.body.title
         idquestion.description = req.body.description
         await idquestion.save()
@@ -54,7 +60,7 @@ router.get('/fac', authtoken,async (req,res)=>{
     }
 })
 
-router.get('/fac/submites',authtoken,async(req,res)=>{
+router.get('/fac/submites',authtoken,isAdmin,async(req,res)=>{
     try{
         const facadmsearch = await facs.find();
         res.status(200).send(facadmsearch)

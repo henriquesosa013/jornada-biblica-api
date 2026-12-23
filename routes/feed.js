@@ -1,8 +1,7 @@
 import { Router } from 'express'
 import { authtoken } from '../middleware/tokenauth.js'
 import feed from '../models/feed.js'
-import multer from 'multer'
-import fs from 'fs'
+import uploadImagem from '../middleware/uploadimagem.js'
 const router = Router()
 
 //upload da foto deve ser realizado no /upload-feed
@@ -20,27 +19,7 @@ router.post('/feed', authtoken, async (req,res)=>{
     }
 })
 
-router.post('/upload-feed', authtoken, async(req,res)=>{
-    const storage = multer.diskStorage({
-        destination: function(req,file,cb) {
-            cb(null, 'imagesfeed')
-        },
-        filename: function (req,file,cb) {
-            cb(null, Date.now() + ".jpg");
-        }
-    })
-
-    const upload = multer({ storage }).single("file");
-    upload(req,res, function (err) {
-        if(err instanceof multer.MulterError){
-            return res.status(500).send(err)
-        } else if (err){
-            return res.status(500).send(err)
-        }
-         console.log(req.file.filename)
-         return res.status(200).send({menssage: "upload feito"})
-    })
-});
+router.post('/upload-feed', authtoken, uploadImagem('imagesfeed'));
 
 router.get('/feed', authtoken,async(req,res)=>{
     try{
