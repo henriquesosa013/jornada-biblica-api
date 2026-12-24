@@ -1,5 +1,3 @@
-import fs from "fs";
-import path from "path";
 import request from "supertest";
 import mongoose from "mongoose";
 import app from "../../index.js";
@@ -8,6 +6,8 @@ import Facs from "../../models/facs.js";
 import Questions from "../../models/questions.js";
 import Responses from "../../models/responses.js";
 import Social from "../../models/socialNetwork.js";
+import Notifications from "../../models/notifications.js";
+import Photos from "../../models/photos.js";
 
 const DOMINIO = "@correcoes.teste.com";
 const senha = "senha123";
@@ -17,7 +17,6 @@ const ana = { email: "ana" + DOMINIO };
 const beto = { email: "beto" + DOMINIO };
 const admin = { email: "admin" + DOMINIO };
 let perguntas;
-const guardadas = [];
 
 const com = (req, pessoa) => req.set("Authorization", `Bearer ${pessoa.token}`);
 
@@ -26,6 +25,8 @@ async function limpar() {
   await Facs.deleteMany({ userid: { $in: ids } });
   await Responses.deleteMany({ userid: { $in: ids } });
   await Social.deleteMany({ userid: { $in: ids } });
+  await Photos.deleteMany({ userid: { $in: ids } });
+  await Notifications.deleteMany({ $or: [{ userid: { $in: ids } }, { para: { $in: ids } }] });
   await User.deleteMany({ _id: { $in: ids } });
   await Questions.deleteMany({ book: "Teste correcoes" });
 }
@@ -55,7 +56,6 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  for (const arquivo of guardadas) fs.rmSync(arquivo, { force: true });
   await limpar();
   await mongoose.connection.close();
 });
@@ -123,9 +123,10 @@ describe("envio de imagem", () => {
   test("guarda uma imagem e devolve o nome dela", async () => {
     const r = await com(request(app).post("/upload-feed"), ana).attach("file", JPG, "foto.jpg");
     expect(r.status).toBe(200);
-    const arquivo = path.join("imagesfeed", r.body.filename);
-    guardadas.push(arquivo);
-    expect(fs.existsSync(arquivo)).toBe(true);
+    const foto = await request(app).get(`/feed/photo/${r.body.filename}`);
+    expect(foto.status).toBe(200);
+    expect(foto.type).toBe("image/jpeg");
+    expect(foto.body.equals(JPG)).toBe(true);
   });
 
   test("recusa arquivo que só finge ser imagem", async () => {
@@ -193,9 +194,9 @@ describe("amigos", () => {
     expect((await adicionar(ana, beto.id)).status).toBe(400);
   });
 
-  test("remove pelo id, sem precisar de corpo, e só quem adicionou", async () => {
+  test("remove pelo id, sem precisar de corpo, e só quem faz parte", async () => {
     const { id } = await Social.findOne({ userid: ana.id });
-    expect((await com(request(app).delete(`/socialnetwork?id=${id}`), beto)).status).toBe(400);
+    expect((await com(request(app).delete(`/socialnetwork?id=${id}`), admin)).status).toBe(400);
     expect((await com(request(app).delete(`/socialnetwork?id=${id}`), ana)).status).toBe(200);
     expect(await Social.countDocuments({ userid: ana.id })).toBe(0);
   });

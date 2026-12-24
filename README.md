@@ -21,6 +21,17 @@ A API possui documentação completa e testável via **Swagger UI**. Você pode 
 * `POST /register` - Cadastro de novos usuários com criptografia de senha.
 * `POST /login` - Autenticação de usuário e geração de Token JWT.
 * `GET /users/me` - Consulta do perfil do usuário autenticado (requer login).
+* `POST /password/forgot` & `POST /password/reset` - Esqueci minha senha: envia um código por e-mail (vale 15 minutos) e troca a senha.
+### 🛡️ Segurança da Comunidade
+* `POST /blocks`, `GET /blocks`, `DELETE /blocks` - Bloqueia, lista e desbloqueia pessoas. Vale para os dois lados.
+* `POST /feed/report` - Denuncia uma publicação. Com 3 denúncias ela some do feed até um administrador conferir.
+### 🧭 Painel do Administrador
+* `GET /admin/summary` - Números do site e o que espera por resposta.
+* `GET /admin/reports` & `PUT /admin/reports/keep` - Publicações denunciadas; manter no feed (para apagar: `DELETE /feed`).
+* `GET /admin/users` & `PUT /admin/users/suspend` - Procura de contas; suspender e liberar.
+* `GET`, `POST`, `PUT` & `DELETE /admin/questions` - Perguntas do quiz.
+
+Nenhuma rota torna alguém administrador. Isso só se faz no banco de dados: na coleção `users`, coloque `isadm: true` na conta da pessoa.
 ### 📖 Bíblia Sagrada
 * `GET /bible/books` - Listagem de todos os livros da Bíblia.
 * `GET /bible/chapters?book=Gênesis` - Listagem dos capítulos de um livro específico.
@@ -32,16 +43,26 @@ A API possui documentação completa e testável via **Swagger UI**. Você pode 
 * `GET /ranking` - Ranking dos jogadores com mais acertos.
 ### ⚔️ Batalhas & Anúncios
 * `POST /battle` - Registro de partidas/batalhas de um jogador.
+* `POST /battles` - Desafia um amigo (5 perguntas iguais, até 2 minutos em cada, 3 dias de prazo).
+* `GET /battles` - Placar e batalhas da pessoa.
+* `POST /battles/:id/next` & `POST /battles/:id/answer` - Abre a próxima pergunta e envia a resposta.
+* `DELETE /battles/:id` - Recusa ou cancela um desafio que ainda não começou.
 * `POST /adverts` & `GET /adverts` - Criação e listagem de anúncios na plataforma.
 * `POST /upload-file` - Upload de fotos e arquivos de mídia.
 ### 🙋 FAC (Fale Conosco)
-* `POST /fac` & `PUT /fac` - Criação de dúvidas e respostas de suporte (Administrador).
-* `GET /fac` & `GET /fac/submites` - Listagem de itens FAC e das submissões respondidas.
+* `POST /fac` & `PUT /fac` - Criação e edição da própria dúvida (até ser respondida).
+* `PUT /fac/answer` - Resposta a uma dúvida (Administrador).
+* `GET /fac` & `GET /fac/submites` - As próprias dúvidas e as de todos (Administrador).
 ### 👥 Rede Social & Feed
-* `POST /socialnetwork`, `DELETE /socialnetwork`, `GET /socialnetwork`, `GET /socialnetworkALL` - Gerenciamento de conexões entre usuários.
+* `GET /users/search?name=ana` - Busca de pessoas pelo nome.
+* `GET /friends` - Amigos, pedidos recebidos e pedidos enviados.
+* `POST /socialnetwork` - Envia um pedido de amizade; `PUT` aceita; `DELETE` recusa, cancela ou desfaz.
+* `GET /socialnetwork`, `GET /socialnetworkALL` - Listagem das conexões.
 * `POST /feed`, `GET /feed`, `DELETE /feed` - Criação, listagem e remoção de postagens no feed.
+* `POST /upload-feed` & `GET /feed/photo/:filename` - Envio e exibição das fotos do feed.
 ### 🔔 Notificações & Relatórios
-* `POST /notifications`, `PUT /notifications`, `GET /notifications` - Envio e leitura de notificações.
+* `POST`, `PUT` & `DELETE /notifications` - Avisos para todos (Administrador).
+* `GET /notifications`, `GET /notifications/unread`, `PUT /notifications/seen` - Avisos da pessoa, quantidade de novos e marcar como vistos.
 * `GET /report/*` - Relatórios do sistema para administradores.
 ---
 ## 🛠️ Como Executar o Projeto Localmente
@@ -66,6 +87,11 @@ JWT_EXPIRES_IN="7d"
 PORT="SUA_PORTA"
 # Endereços do site que podem usar a API, separados por vírgula
 CORS_ORIGINS="http://localhost:5173"
+# E-mail do "Esqueci minha senha", enviado pelo Brevo (https://www.brevo.com)
+BREVO_API_KEY="sua_chave_do_brevo"
+EMAIL_REMETENTE="endereco_cadastrado_como_remetente_no_brevo"
+# Só no seu computador: escreve o e-mail no terminal em vez de enviar
+# EMAIL_TESTE="console"
 ```
 ### 4. Iniciar o Servidor
 ```bash

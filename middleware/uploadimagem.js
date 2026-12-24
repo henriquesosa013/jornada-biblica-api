@@ -19,8 +19,16 @@ function extensaoDaImagem(buffer) {
     return null
 }
 
-// Recebe a imagem do campo "file" e guarda na pasta indicada
-export default function uploadImagem(pasta) {
+async function guardarNaPasta(pasta, buffer, extensao) {
+    const filename = Date.now() + "-" + randomUUID() + extensao
+    await fs.mkdir(pasta, { recursive: true })
+    await fs.writeFile(path.join(pasta, filename), buffer)
+    return filename
+}
+
+// Recebe a imagem do campo "file". `destino` é o nome de uma pasta, ou uma função
+// (buffer, extensao, req) que guarda a imagem e devolve o nome dela.
+export default function uploadImagem(destino) {
     return (req, res) => {
         upload(req, res, async (err) => {
             try {
@@ -38,9 +46,9 @@ export default function uploadImagem(pasta) {
                     return res.status(400).send({ message: "Envie uma imagem JPG, PNG ou WEBP" })
                 }
 
-                const filename = Date.now() + "-" + randomUUID() + extensao
-                await fs.mkdir(pasta, { recursive: true })
-                await fs.writeFile(path.join(pasta, filename), req.file.buffer)
+                const filename = typeof destino === 'function'
+                    ? await destino(req.file.buffer, extensao, req)
+                    : await guardarNaPasta(destino, req.file.buffer, extensao)
                 return res.status(200).send({ menssage: "upload feito", filename })
             } catch (erro) {
                 console.log("erro ao guardar imagem", erro)

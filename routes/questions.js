@@ -58,11 +58,11 @@ router.post('/questions/answer', authtoken, async (req,res) =>{
 
 router.get('/ranking', authtoken, async (req,res) =>{
     try{
-        const ranking = await User.find().select('name score').sort({score : -1}) 
+        const ranking = await User.find({ suspensa: { $ne: true } }).select('name score').sort({score : -1}) 
         res.status(200).json(ranking)
     } catch (erro) {
         res.status(400).json({ message: erro.message })
     }
 })
 
-export default router
+export default router

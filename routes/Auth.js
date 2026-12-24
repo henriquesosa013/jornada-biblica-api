@@ -3,18 +3,17 @@ import { register,login } from '../middleware/functionAuth.js'
 import  User from '../models/user.js'
 import jwt from 'jsonwebtoken'
 import { authtoken } from '../middleware/tokenauth.js'
+import { normalizarEmail, acharPorEmail, semDiferenciarMaiusculas } from '../src/contas.js'
 const router = Router()
 
-// "Ana@X.com" e "ana@x.com" são o mesmo e-mail
-const semDiferenciarMaiusculas = { locale: 'en', strength: 2 }
-
-function normalizarEmail(email){
-    return typeof email === 'string' ? email.trim().toLowerCase() : ''
-}
+const preenchido = (valor) => typeof valor === 'string' && valor.trim() !== ''
 
 router.post('/register',async (req,res)=>{
     try{
         const email = normalizarEmail(req.body.email)
+        if (!email || !preenchido(req.body.name) || !preenchido(req.body.password)) {
+            return res.status(400).json({erro: "preencha nome, e-mail e senha"})
+        }
         const hashpassword = await register(req.body.password)
         const userexist = await User.findOne({ email }).collation(semDiferenciarMaiusculas)
         if (userexist){
@@ -29,29 +28,40 @@ router.post('/register',async (req,res)=>{
         // a senha nunca volta na resposta
         res.status(201).json({ name: novousuario.name, email: novousuario.email })
     } catch(erro){
-        return console.log("erro ao criar usuario", erro)
+        // dois cadastros iguais ao mesmo tempo
+        if (erro.code === 11000) return res.status(400).json({erro: "usuario ja existe"})
+        console.log("erro ao criar usuario", erro)
+        res.status(500).json({erro: "erro ao criar usuario"})
     }
 })
 
 router.post('/login', async (req,res)=>{
+    try{
+        const usuario = await acharPorEmail(req.body.email)
 
-    const email = normalizarEmail(req.body.email)
-    // contas antigas podem ter o e-mail guardado com maiúsculas
-    const usuario = await User.findOne({ email })
-        ?? await User.findOne({ email }).collation(semDiferenciarMaiusculas)
+        if (!usuario){
+            return res.status(404).json({ erro: "usuario nao encontrado" })
+        }
+        if (typeof req.body.password !== 'string') {
+            return res.status(400).json("senha incorreta");
+        }
 
-    if (!usuario){
-        return res.status(404).json({ erro: "usuario nao encontrado" })
+        const senhacorreta = await login ( req.body.password, usuario.password)
+
+        if (!senhacorreta){
+            return res.status(400).json("senha incorreta");
+        }
+        // só depois da senha certa: ninguém descobre por aqui que a conta de outra pessoa foi suspensa
+        if (usuario.suspensa) {
+            return res.status(403).json({ erro: "conta suspensa" })
+        }
+
+        const token = jwt.sign({ id: usuario.id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN })
+        return res.json ({ token })
+    } catch(erro) {
+        console.log("erro ao entrar", erro)
+        res.status(500).json({ erro: "erro ao entrar" })
     }
-
-    const senhacorreta = await login ( req.body.password, usuario.password)
-
-    if (!senhacorreta){
-        return res.status(400).json("senha incorreta");
-    }
-
-    const token = jwt.sign({ id: usuario.id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN })
-    return res.json ({ token })
 })
 
 router.get('/users/me', authtoken , async (req,res)=>{
