@@ -8,6 +8,7 @@ import Responses from "../../models/responses.js";
 import Social from "../../models/socialNetwork.js";
 import Notifications from "../../models/notifications.js";
 import Photos from "../../models/photos.js";
+import { ordemPara } from "../../src/alternativas.js";
 
 const DOMINIO = "@correcoes.teste.com";
 const senha = "senha123";
@@ -153,14 +154,18 @@ describe("envio de imagem", () => {
 describe("quiz", () => {
   const responder = (pessoa, pergunta, answer) =>
     com(request(app).post("/questions/answer"), pessoa).send({ questionid: pergunta.id, answer });
+  // as alternativas aparecem embaralhadas: onde a certa está para esta pessoa
+  const certaDe = (pessoa, pergunta) =>
+    ordemPara(pessoa.id, pergunta.id, pergunta.answers.length).indexOf(pergunta.correctAnswer);
 
   test("informa a alternativa certa depois da resposta", async () => {
-    const r = await responder(ana, perguntas[2], 0);
-    expect(r.body).toEqual({ iscorrect: false, correctAnswer: 2 });
+    const certa = certaDe(ana, perguntas[2]);
+    const r = await responder(ana, perguntas[2], (certa + 1) % 4);
+    expect(r.body).toEqual({ iscorrect: false, correctAnswer: certa });
   });
 
   test("respostas simultâneas valem um ponto só", async () => {
-    const rs = await Promise.all([1, 2, 3, 4, 5].map(() => responder(beto, perguntas[1], 1)));
+    const rs = await Promise.all([1, 2, 3, 4, 5].map(() => responder(beto, perguntas[1], certaDe(beto, perguntas[1]))));
     expect(rs.filter((r) => r.status === 200)).toHaveLength(1);
     expect(rs.filter((r) => r.body.erro === "você já respondeu essa pergunta")).toHaveLength(4);
     expect((await User.findById(beto.id)).score).toBe(1);

@@ -5,6 +5,7 @@ import User from "../../models/user.js";
 import questions from "../../models/questions.js";
 import responses from "../../models/responses.js";
 import bcrypt from "bcrypt";
+import { ordemPara } from "../../src/alternativas.js";
 
 describe("POST /questions", () => {
   let token;
@@ -52,7 +53,10 @@ describe("POST /questions", () => {
     const teste = await request(app)
       .post("/questions/answer")
       .set("Authorization", `Bearer ${token}`)
-      .send({ questionid: question._id, answer: question.correctAnswer });
+      .send({
+        questionid: question._id,
+        answer: ordemPara(userId, question._id, 4).indexOf(question.correctAnswer),
+      });
 
     expect(teste.status).toBe(200);
     expect(teste.body.iscorrect).toBe(true);

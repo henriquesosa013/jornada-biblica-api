@@ -5,6 +5,7 @@ import Questions from '../models/questions.js'
 import User from '../models/user.js'
 import { avisar } from '../models/notifications.js'
 import { parDe, saoAmigos } from '../models/socialNetwork.js'
+import { embaralhar } from '../src/alternativas.js'
 import {
     PRAZO_MS, TEMPO_MS, TOTAL_PERGUNTAS, acertos, atualizar, comecou, responder, tempoTotal, terminou
 } from '../src/batalha.js'
@@ -128,7 +129,7 @@ router.post('/battles', authtoken, async (req,res)=>{
         const batalha = await Duels.create({
             par,
             players: [{ userid: req.usuario }, { userid: friendid }],
-            questions: perguntas,
+            questions: perguntas.map((p) => embaralhar(p)), // a mesma ordem para os dois
             expiresAt: new Date(Date.now() + PRAZO_MS)
         })
         await avisar({
