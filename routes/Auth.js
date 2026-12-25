@@ -3,16 +3,24 @@ import { register,login } from '../middleware/functionAuth.js'
 import  User from '../models/user.js'
 import jwt from 'jsonwebtoken'
 import { authtoken } from '../middleware/tokenauth.js'
-import { normalizarEmail, acharPorEmail, semDiferenciarMaiusculas } from '../src/contas.js'
+import { MAX_NOME, normalizarEmail, acharPorEmail, semDiferenciarMaiusculas } from '../src/contas.js'
+import { contarTentativa, esquecerTentativas } from '../src/limites.js'
 const router = Router()
 
 const preenchido = (valor) => typeof valor === 'string' && valor.trim() !== ''
+
+const muitasTentativas = (res, faltamMin) =>
+    res.status(429).json({ erro: "muitas tentativas", faltamMin })
 
 router.post('/register',async (req,res)=>{
     try{
         const email = normalizarEmail(req.body.email)
         if (!email || !preenchido(req.body.name) || !preenchido(req.body.password)) {
             return res.status(400).json({erro: "preencha nome, e-mail e senha"})
+        }
+        const name = req.body.name.trim()
+        if (name.length > MAX_NOME) {
+            return res.status(400).json({erro: `o nome deve ter até ${MAX_NOME} letras`})
         }
         const hashpassword = await register(req.body.password)
         const userexist = await User.findOne({ email }).collation(semDiferenciarMaiusculas)
@@ -21,7 +29,7 @@ router.post('/register',async (req,res)=>{
         }
 
         const novousuario = await User.create({
-            name: req.body.name,
+            name,
             email,
             password: hashpassword
         })
@@ -37,7 +45,10 @@ router.post('/register',async (req,res)=>{
 
 router.post('/login', async (req,res)=>{
     try{
-        const usuario = await acharPorEmail(req.body.email)
+        const email = normalizarEmail(req.body.email)
+        const { pode, faltamMin } = await contarTentativa(email, req.ip)
+        if (!pode) return muitasTentativas(res, faltamMin)
+        const usuario = await acharPorEmail(email)
 
         if (!usuario){
             return res.status(404).json({ erro: "usuario nao encontrado" })
@@ -51,6 +62,7 @@ router.post('/login', async (req,res)=>{
         if (!senhacorreta){
             return res.status(400).json("senha incorreta");
         }
+        await esquecerTentativas(email, req.ip)
         // só depois da senha certa: ninguém descobre por aqui que a conta de outra pessoa foi suspensa
         if (usuario.suspensa) {
             return res.status(403).json({ erro: "conta suspensa" })

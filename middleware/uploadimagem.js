@@ -27,7 +27,7 @@ async function guardarNaPasta(pasta, buffer, extensao) {
 }
 
 // Recebe a imagem do campo "file". `destino` é o nome de uma pasta, ou uma função
-// (buffer, extensao, req) que guarda a imagem e devolve o nome dela.
+// (buffer, extensao, req) que guarda a imagem e devolve o nome dela, ou lança {status, message}.
 export default function uploadImagem(destino) {
     return (req, res) => {
         upload(req, res, async (err) => {
@@ -51,6 +51,7 @@ export default function uploadImagem(destino) {
                     : await guardarNaPasta(destino, req.file.buffer, extensao)
                 return res.status(200).send({ menssage: "upload feito", filename })
             } catch (erro) {
+                if (erro.status) return res.status(erro.status).send({ message: erro.message })
                 console.log("erro ao guardar imagem", erro)
                 return res.status(500).send({ message: "Erro ao guardar a imagem" })
             }

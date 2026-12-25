@@ -8,6 +8,9 @@ import swaggerUI from 'swagger-ui-express'
 import swaggerDocument from './swagger.json' with { type: 'json' }
 const app = express()
 
+// No Render a API fica atrás de um repasse: assim req.ip é o endereço de quem chamou
+app.set('trust proxy', 1)
+
 app.use(cors)
 app.use(express.json())
 mongo ()

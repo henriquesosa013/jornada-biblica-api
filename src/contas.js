@@ -1,5 +1,7 @@
 import User from '../models/user.js'
 
+export const MAX_NOME = 60
+
 // "Ana@X.com" e "ana@x.com" são o mesmo e-mail
 export const semDiferenciarMaiusculas = { locale: 'en', strength: 2 }
 

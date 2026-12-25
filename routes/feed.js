@@ -8,19 +8,29 @@ import Reports, { DENUNCIAS_PARA_ESCONDER, MOTIVOS } from '../models/reports.js'
 import { escondidosDe } from '../models/blocks.js'
 import { avisar } from '../models/notifications.js'
 import uploadImagem from '../middleware/uploadimagem.js'
+import { FOTOS, PUBLICACOES, contar } from '../src/limites.js'
 const router = Router()
 
 const POR_PAGINA = 20
+const HORA_MS = 60 * 60 * 1000
+// O site diminui a foto antes de enviar: as dele ficam bem abaixo disso
+const FOTO_MAXIMA = 2 * 1024 * 1024
 const MIMES = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' }
 
 //upload da foto deve ser realizado no /upload-feed
 router.post('/feed', authtoken, async (req,res)=>{
     try{
-        const newfeed = await feed.create({
+        const newfeed = new feed({
             userid: req.usuario,
             description: req.body.description,
             photo: req.body.photo || null
         });
+        await newfeed.validate() // uma publicação recusada não gasta o limite do dia
+        const { pode } = await contar(`publicacoes:${req.usuario}`, PUBLICACOES)
+        if (!pode) {
+            return res.status(429).json({ message: `até ${PUBLICACOES.maximo} publicações por dia` })
+        }
+        await newfeed.save()
         res.status(201).json(newfeed)
 
     } catch (erro){
@@ -28,7 +38,19 @@ router.post('/feed', authtoken, async (req,res)=>{
     }
 })
 
+// Fotos enviadas e nunca publicadas só ocupam espaço. A folga de 1 hora é para quem ainda está escrevendo.
+async function apagarFotosSoltas(userid) {
+    const antigas = await Photos.find({ userid, createdAt: { $lt: new Date(Date.now() - HORA_MS) } })
+        .distinct('filename')
+    const usadas = await feed.find({ photo: { $in: antigas } }).distinct('photo')
+    await Photos.deleteMany({ userid, filename: { $in: antigas.filter((nome) => !usadas.includes(nome)) } })
+}
+
 router.post('/upload-feed', authtoken, uploadImagem(async (buffer, extensao, req) => {
+    if (buffer.length > FOTO_MAXIMA) throw { status: 400, message: "A foto deve ter no máximo 2 MB" }
+    const { pode } = await contar(`fotos:${req.usuario}`, FOTOS)
+    if (!pode) throw { status: 429, message: `até ${FOTOS.maximo} fotos por dia` }
+    await apagarFotosSoltas(req.usuario)
     const filename = randomUUID() + extensao
     await Photos.create({ userid: req.usuario, filename, mime: MIMES[extensao], dados: buffer })
     return filename
