@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken'
 import { authtoken } from '../middleware/tokenauth.js'
 import { MAX_NOME, normalizarEmail, acharPorEmail, semDiferenciarMaiusculas } from '../src/contas.js'
 import { contarTentativa, esquecerTentativas } from '../src/limites.js'
+import { apagarConta } from '../src/apagarConta.js'
 const router = Router()
 
 const preenchido = (valor) => typeof valor === 'string' && valor.trim() !== ''
@@ -79,6 +80,27 @@ router.post('/login', async (req,res)=>{
 router.get('/users/me', authtoken , async (req,res)=>{
     const usuario = await User.findById(req.usuario).select('-password')
     return res.status(200).json(usuario)
+})
+
+// Não tem volta: por isso pede a senha de novo, com o mesmo limite de tentativas da entrada
+router.delete('/users/me', authtoken, async (req,res)=>{
+    try{
+        const usuario = await User.findById(req.usuario)
+        if (!usuario) return res.status(404).json({ erro: "usuario nao encontrado" })
+        const email = normalizarEmail(usuario.email)
+        const { pode, faltamMin } = await contarTentativa(email, req.ip)
+        if (!pode) return muitasTentativas(res, faltamMin)
+        const password = req.body?.password
+        if (typeof password !== 'string' || !(await login(password, usuario.password))) {
+            return res.status(400).json({ erro: "senha incorreta" })
+        }
+        await apagarConta(usuario.id)
+        await esquecerTentativas(email, req.ip)
+        res.status(200).json({ message: "conta apagada" })
+    } catch(erro) {
+        console.log("erro ao apagar a conta", erro)
+        res.status(500).json({ erro: "erro ao apagar a conta" })
+    }
 })
 
 export default router

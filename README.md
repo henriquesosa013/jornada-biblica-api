@@ -21,8 +21,10 @@ A API possui documentação completa e testável via **Swagger UI**. Você pode 
 * `POST /register` - Cadastro de novos usuários com criptografia de senha.
 * `POST /login` - Autenticação de usuário e geração de Token JWT.
 * `GET /users/me` - Consulta do perfil do usuário autenticado (requer login).
+* `DELETE /users/me` - Apaga a própria conta e tudo o que é dela (pede a senha no corpo: `password`).
 * `POST /password/forgot` & `POST /password/reset` - Esqueci minha senha: envia um código por e-mail (vale 15 minutos) e troca a senha.
 ### 🛡️ Segurança da Comunidade
+* Limites (resposta 429): 5 senhas erradas em 15 minutos por aparelho (30 por conta), 10 publicações e 5 fotos por dia por pessoa.
 * `POST /blocks`, `GET /blocks`, `DELETE /blocks` - Bloqueia, lista e desbloqueia pessoas. Vale para os dois lados.
 * `POST /feed/report` - Denuncia uma publicação. Com 3 denúncias ela some do feed até um administrador conferir.
 ### 🧭 Painel do Administrador
@@ -36,7 +38,7 @@ Nenhuma rota torna alguém administrador. Isso só se faz no banco de dados: na 
 * `GET /bible/books` - Listagem de todos os livros da Bíblia.
 * `GET /bible/chapters?book=Gênesis` - Listagem dos capítulos de um livro específico.
 * `GET /bible/verses?book=Gênesis&chapter=1` - Leitura dos versículos de um capítulo.
-* `GET /bible/verseday` - Obtenção do versículo do dia (aleatório).
+* `GET /bible/verseday` - Um versículo sorteado de uma lista escolhida (`src/versiculos.js`).
 ### 🎯 Perguntas, Respostas & Ranking
 * `GET /questions` - Busca de perguntas do jogo (requer login).
 * `POST /questions/answer` - Envio de resposta do usuário com validação de acerto.
